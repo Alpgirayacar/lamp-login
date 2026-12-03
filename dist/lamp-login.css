@@ -37,6 +37,13 @@
 .lamp-pull { grid-column:1; grid-row:1; justify-self:center; margin:calc(var(--lamp-h) * -0.108) 0 0;
   padding:0; border:0; background:none; cursor:pointer; border-radius:16px; -webkit-tap-highlight-color:transparent; }
 .lamp-room[data-lamp-side="right"] .lamp-pull { grid-column:2; }
+/* The site's own button styles (background, border, min-height, hover colours) stay off the lamp
+   and the password eye. */
+.lamp-room .lamp-pull, .lamp-room .lamp-pull:hover, .lamp-room .lamp-pull:active,
+.lamp-room .lamp-eye, .lamp-room .lamp-eye:hover, .lamp-room .lamp-eye:active {
+  min-height:0; min-width:0; border:0; background:none; box-shadow:none; color:inherit; }
+.lamp-room .lamp-pull { display:block; padding:0; }
+.lamp-room .lamp-eye { display:grid; padding:0; }
 .lamp-pull:focus-visible { outline:2px dashed rgba(255,215,138,.7); outline-offset:6px; }
 .lamp-svg { display:block; height:var(--lamp-h); width:auto; overflow:visible; }
 .lp-light, .lp-lit { opacity:0; transition:opacity .45s ease; }
