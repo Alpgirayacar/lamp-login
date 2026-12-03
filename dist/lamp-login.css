@@ -1,0 +1,181 @@
+/*! lamp-login 1.0.0 — a dark room, a floor lamp with a pull chain and a glass card.
+   Pulling the chain lights the room; the card turns in like a page. No dependencies.
+
+   Markup:  .lamp-room[data-lamp="on"]  (drawn lit: without JavaScript the card is simply there)
+              .lamp-stage
+                button.lamp-pull[aria-controls=<card id>]  > svg.lamp-svg
+                .lamp-card#<card id>   > children marked data-step="1".."8" turn in one by one
+   Options on .lamp-room:
+     data-reveal="right" (default)  the card swings in from the right
+     data-reveal="left"             the card swings in from the left
+     data-lamp-side="right"         the lamp stands right of the card
+     data-open                      start lit (for example when the card shows an error)
+   Colours: override the custom properties on .lamp-room. */
+
+.lamp-room {
+  --lamp:#ffd78a; --lamp-deep:#f3a74f; --lamp-ink:#2a1606;
+  --wall:#09080a; --floor:#050405; --wall-glow:#141114;
+  --room-text:#f3ebe1; --room-muted:rgba(243,235,225,.55);
+  --room-min-h:100vh; --card-w:400px;
+  position:relative; z-index:0; overflow:hidden; min-height:var(--room-min-h); color:var(--room-text);
+  background:radial-gradient(120% 90% at 50% 0%, var(--wall-glow) 0%, var(--wall) 60%, var(--floor) 100%);
+}
+.lamp-room *, .lamp-room *::before, .lamp-room *::after { box-sizing:border-box; }
+.lamp-room::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .9s ease .1s;
+  background:radial-gradient(60% 70% at 30% 30%, rgba(150,92,38,.55), rgba(70,40,18,.25) 45%, transparent 75%); }
+.lamp-room[data-lamp-side="right"]::before { background:radial-gradient(60% 70% at 70% 30%, rgba(150,92,38,.55), rgba(70,40,18,.25) 45%, transparent 75%); }
+.lamp-room[data-lamp="on"]::before { opacity:1; }
+
+/* The lamp and the card side by side; the lamp's top (its finial, 52/480 of the drawing) lines up
+   with the top of the card. */
+.lamp-stage { --lamp-h:clamp(440px, calc(var(--room-min-h) - 150px), 700px);
+  position:relative; z-index:1; max-width:1100px; margin:0 auto; padding:40px 24px;
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; align-content:center;
+  min-height:var(--room-min-h); column-gap:24px; perspective:1600px; }
+
+/* the lamp */
+.lamp-pull { grid-column:1; grid-row:1; justify-self:center; margin:calc(var(--lamp-h) * -0.108) 0 0;
+  padding:0; border:0; background:none; cursor:pointer; border-radius:16px; -webkit-tap-highlight-color:transparent; }
+.lamp-room[data-lamp-side="right"] .lamp-pull { grid-column:2; }
+.lamp-pull:focus-visible { outline:2px dashed rgba(255,215,138,.7); outline-offset:6px; }
+.lamp-svg { display:block; height:var(--lamp-h); width:auto; overflow:visible; }
+.lp-light, .lp-lit { opacity:0; transition:opacity .45s ease; }
+.lamp-room[data-lamp="on"] .lp-on { opacity:1; transition:opacity .8s ease .14s; }
+.lp-body { filter:brightness(.38); transition:filter .6s ease; }
+.lamp-room[data-lamp="on"] .lp-body { filter:none; transition-delay:.14s; }
+.lp-cord { stroke:#1b1613; }
+.leg { stroke:#8d6d36; stroke-linecap:round; }
+.leg-back { stroke:#5c4523; }
+.leg-hi { stroke:#e6c788; stroke-opacity:.55; stroke-linecap:round; }
+.foot { stroke:#d8b46c; stroke-linecap:round; }
+.lp-rim { stroke:#2a2427; transition:stroke .15s ease; }
+.lamp-room[data-lamp="on"] .lp-rim { stroke:#fff0d2; }
+.lp-hint text { fill:var(--lamp); fill-opacity:.55; font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Malgun Gothic",sans-serif; }
+.lp-hint-off, .lamp-room[data-lamp="on"] .lp-hint-on { display:inline; }
+.lp-hint-on, .lamp-room[data-lamp="on"] .lp-hint-off { display:none; }
+
+.lp-chain { transform-box:view-box; transform-origin:154px 156px; }
+.lamp-pull:hover .lp-chain { animation:lamp-sway 2.4s ease-in-out infinite; }
+.lamp-pull.pulling .lp-chain { animation:lamp-pull 1.5s cubic-bezier(.3,.7,.3,1); }
+@keyframes lamp-pull {
+  0% { transform:translateY(0) rotate(0); }
+  14% { transform:translateY(11px) rotate(0); }
+  28% { transform:translateY(-2px) rotate(13deg); }
+  46% { transform:translateY(0) rotate(-8deg); }
+  64% { transform:rotate(4.5deg); }
+  82% { transform:rotate(-2deg); }
+  100% { transform:rotate(0); }
+}
+@keyframes lamp-sway { 0%,100% { transform:rotate(0); } 50% { transform:rotate(3deg); } }
+
+/* The glass card. Lit, it turns in like a page (hinged on the far edge), then its steps follow. */
+.lamp-card { --from-x:90px; --from-turn:48deg; --step-x:-18px; --step-turn:28deg; --hinge:0%;
+  position:relative; grid-column:2; grid-row:1; justify-self:center; width:min(100%, var(--card-w));
+  padding:22px 24px 26px; border-radius:22px; color:var(--room-text);
+  background:
+    radial-gradient(130% 70% at 0% 22%, rgba(255,190,105,.16), transparent 62%),
+    linear-gradient(165deg, rgba(255,255,255,.09), rgba(255,255,255,.025) 55%, rgba(255,214,150,.05));
+  border:1px solid rgba(255,236,205,.12);
+  box-shadow:0 40px 90px -30px #000, inset 0 1px 0 rgba(255,255,255,.08), 0 0 60px -30px rgba(255,190,105,.45);
+  -webkit-backdrop-filter:blur(18px) saturate(140%); backdrop-filter:blur(18px) saturate(140%);
+  transform-origin:var(--hinge) 50%; transform-style:preserve-3d;
+  opacity:1; transform:none; filter:none; visibility:visible;
+  transition:opacity .55s ease .3s, transform .95s cubic-bezier(.2,.75,.25,1) .3s, filter .7s ease .3s, visibility 0s; }
+.lamp-room[data-reveal="left"] .lamp-card { --from-x:-90px; --from-turn:-48deg; --step-x:18px; --step-turn:-28deg; --hinge:100%;
+  background:
+    radial-gradient(130% 70% at 100% 22%, rgba(255,190,105,.16), transparent 62%),
+    linear-gradient(195deg, rgba(255,255,255,.09), rgba(255,255,255,.025) 55%, rgba(255,214,150,.05)); }
+.lamp-room[data-lamp-side="right"] .lamp-card { grid-column:1; }
+.lamp-room[data-lamp="off"] .lamp-card { opacity:0; transform:translate3d(var(--from-x),0,-160px) rotateY(var(--from-turn)); filter:blur(6px); visibility:hidden;
+  transition:opacity .35s ease, transform .45s ease, filter .35s ease, visibility 0s .45s; }
+.lamp-card.is-compact { --card-w:360px; }
+
+.lamp-card [data-step] { transform-origin:var(--hinge) 50%;
+  transition:opacity .5s ease, transform .65s cubic-bezier(.2,.75,.25,1), filter .5s ease; }
+.lamp-card [data-step="1"] { transition-delay:.95s; }
+.lamp-card [data-step="2"] { transition-delay:1.05s; }
+.lamp-card [data-step="3"] { transition-delay:1.15s; }
+.lamp-card [data-step="4"] { transition-delay:1.23s; }
+.lamp-card [data-step="5"] { transition-delay:1.31s; }
+.lamp-card [data-step="6"] { transition-delay:1.39s; }
+.lamp-card [data-step="7"] { transition-delay:1.47s; }
+.lamp-card [data-step="8"] { transition-delay:1.55s; }
+.lamp-room[data-lamp="off"] .lamp-card [data-step] {
+  opacity:0; transform:translateX(var(--step-x)) perspective(600px) rotateY(var(--step-turn)); filter:blur(4px); transition-delay:0s; }
+
+/* ready-made card contents (all optional) */
+.lamp-card-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
+.lamp-brand { display:flex; align-items:center; gap:10px; font-size:10.5px; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:var(--room-muted); text-decoration:none; }
+.lamp-logo { display:grid; place-items:center; flex:none; width:30px; height:30px; border-radius:9px; background:rgba(255,255,255,.07); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08); }
+.lamp-logo img, .lamp-logo svg { width:20px; height:20px; }
+
+.lamp-title { margin:0 0 20px; font:400 clamp(30px, 3.2vw, 36px)/1.08 "Iowan Old Style","Palatino Linotype","Book Antiqua",Georgia,serif; letter-spacing:-.01em; color:#f5ede2; }
+.lamp-title em { display:block; font-style:italic; color:var(--lamp);
+  background:linear-gradient(90deg, #ffe2a8, var(--lamp-deep)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+.lamp-text { margin:0 0 16px; font-size:14.5px; line-height:1.5; color:var(--room-muted); }
+.lamp-note { margin:0 0 14px; padding:10px 14px; font-size:14.5px; border:1px solid rgba(255,215,138,.35); border-radius:10px; background:rgba(255,190,105,.1); color:#ffe6bd; }
+
+.lamp-form { display:grid; gap:7px; }
+.lamp-form label { margin-top:6px; font-size:10.5px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:rgba(243,235,225,.5); }
+.lamp-field { position:relative; display:flex; align-items:center; }
+.lamp-field-icon { position:absolute; left:13px; width:17px; height:17px; fill:none; stroke:rgba(243,235,225,.45); stroke-width:1.6; stroke-linecap:round; pointer-events:none; }
+.lamp-field input { width:100%; font:inherit; font-size:16px; padding:11px 44px 11px 40px; border-radius:11px; color:#f7efe5;
+  background:rgba(0,0,0,.28); border:1px solid rgba(255,255,255,.07); box-shadow:inset 0 1px 2px rgba(0,0,0,.35); transition:border-color .2s, background .2s; }
+.lamp-field input::placeholder { color:rgba(243,235,225,.3); letter-spacing:.1em; }
+.lamp-field input:focus { outline:none; border-color:rgba(255,215,138,.55); background:rgba(0,0,0,.36); box-shadow:0 0 0 3px rgba(255,190,105,.14); }
+.lamp-field input:-webkit-autofill { -webkit-text-fill-color:#f7efe5; -webkit-box-shadow:0 0 0 40px #1d1712 inset; caret-color:#f7efe5; }
+.lamp-eye { position:absolute; right:6px; display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:8px; background:none; cursor:pointer; }
+.lamp-eye svg { width:18px; height:18px; fill:none; stroke:rgba(243,235,225,.5); stroke-width:1.6; }
+.lamp-eye[aria-pressed="true"] svg { stroke:var(--lamp); }
+.lamp-eye:focus-visible { outline:2px solid rgba(255,215,138,.7); }
+
+.lamp-btn { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; margin-top:16px; font:inherit; font-weight:700; font-size:15.5px;
+  padding:13px; border:0; border-radius:12px; cursor:pointer; text-decoration:none; color:var(--lamp-ink);
+  background:linear-gradient(180deg, #ffd99a, #f6ae5c); box-shadow:0 12px 30px -10px rgba(246,174,92,.75), inset 0 1px 0 rgba(255,255,255,.5); transition:transform .15s, box-shadow .2s, filter .2s; }
+.lamp-btn:hover { filter:brightness(1.05); color:var(--lamp-ink); box-shadow:0 16px 36px -10px rgba(246,174,92,.9), inset 0 1px 0 rgba(255,255,255,.5); }
+.lamp-btn:active { transform:translateY(1px); }
+.lamp-btn:focus-visible { outline:2px solid #fff3dc; outline-offset:3px; }
+.lamp-btn svg { flex:none; width:20px; height:20px; padding:2px; border-radius:50%; background:#fff; }
+.lamp-btn-quiet { background:rgba(0,0,0,.22); color:var(--room-text); border:1px solid rgba(255,236,205,.16); box-shadow:none; font-weight:600; }
+.lamp-btn-quiet:hover { color:var(--room-text); background:rgba(255,215,138,.08); box-shadow:none; }
+
+/* the light that floats after the mouse (lamp-login.js moves it; mouse users only) */
+.lamp-glow, .lamp-ring { position:fixed; left:0; top:0; z-index:2; pointer-events:none; border-radius:50%; opacity:0; transition:opacity .5s ease; will-change:transform; }
+.lamp-glow { width:320px; height:320px; margin:-160px 0 0 -160px; mix-blend-mode:screen;
+  background:radial-gradient(closest-side, rgba(255,200,120,.16), rgba(255,170,90,.06) 55%, transparent); }
+.lamp-ring { width:34px; height:34px; margin:-17px 0 0 -17px; border:1px solid rgba(255,225,170,.35);
+  background:radial-gradient(closest-side, rgba(255,215,150,.14), transparent); box-shadow:0 0 18px rgba(255,200,120,.18); }
+.lamp-room.pointer-in .lamp-glow { opacity:.55; }
+.lamp-room.pointer-in .lamp-ring { opacity:.5; }
+.lamp-room.pointer-in[data-lamp="on"] .lamp-glow, .lamp-room.pointer-in[data-lamp="on"] .lamp-ring { opacity:1; }
+
+/* dust in the air */
+.lamp-mote { position:absolute; z-index:0; width:4px; height:4px; border-radius:50%; background:#ffd9a6;
+  box-shadow:0 0 8px 2px rgba(255,200,140,.5); opacity:.12; transition:opacity 1s; animation:lamp-drift 16s ease-in-out infinite alternate; }
+.lamp-room[data-lamp="on"] .lamp-mote { opacity:.55; }
+.lamp-mote:nth-of-type(1) { left:12%; top:30%; }
+.lamp-mote:nth-of-type(2) { left:22%; top:62%; animation-duration:19s; width:3px; height:3px; }
+.lamp-mote:nth-of-type(3) { left:38%; top:44%; animation-duration:13s; }
+.lamp-mote:nth-of-type(4) { left:8%; top:78%; animation-duration:21s; width:2px; height:2px; }
+.lamp-mote:nth-of-type(5) { left:31%; top:22%; animation-duration:17s; width:3px; height:3px; }
+.lamp-mote:nth-of-type(6) { left:46%; top:70%; animation-duration:23s; }
+.lamp-mote:nth-of-type(7) { left:64%; top:18%; animation-duration:18s; width:2px; height:2px; }
+.lamp-mote:nth-of-type(8) { left:86%; top:56%; animation-duration:20s; width:3px; height:3px; }
+@keyframes lamp-drift { from { transform:translate(0,0); } to { transform:translate(26px,-38px); } }
+
+/* set once on load so the room starts dark without a fade */
+.lamp-room.still, .lamp-room.still *, .lamp-room.still::before { transition:none !important; }
+
+.lamp-sr { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+
+@media (max-width:820px) {
+  .lamp-stage { --lamp-h:clamp(340px, 52vh, 460px); grid-template-columns:minmax(0,1fr); padding-top:28px; row-gap:0; }
+  .lamp-pull, .lamp-room[data-lamp-side="right"] .lamp-pull { grid-column:1; grid-row:1; margin-top:0; }
+  .lamp-card, .lamp-room[data-lamp-side="right"] .lamp-card { grid-column:1; grid-row:2; margin-top:-12px; }
+  .lamp-room[data-lamp="off"] .lamp-card { display:none; }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .lamp-room *, .lamp-room::before { transition:none !important; animation:none !important; }
+  .lamp-mote, .lamp-glow, .lamp-ring { display:none; }
+}
