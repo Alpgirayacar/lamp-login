@@ -89,3 +89,7 @@ Sayfada üst/alt çubuk varsa `--room-min-h` değerini ona göre küçültün
 ## Sürüm
 
 1.0.0 — ilk sürüm.
+
+## Lisans
+
+MIT — bkz. [LICENSE](LICENSE).
